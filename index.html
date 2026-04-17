@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aether OS - Professional Multi-Distro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --accent: #3b82f6;
+            --bg: #1e293b;
+            --taskbar: rgba(30, 41, 59, 0.9);
+            --radius: 8px;
+            --text: #f8fafc;
+            --window-bg: #1e293b;
+            --header-bg: #334155;
+        }
+
+        /* --- STOCK AETHER --- */
+        .distro-stock {
+            --accent: #3b82f6;
+            --bg: #0f172a;
+            --taskbar: rgba(15, 23, 42, 0.9);
+            --text: #f8fafc;
+            --window-bg: #1e293b;
+        }
+
+        /* --- WINDOWS PRO --- */
+        .distro-windows {
+            --accent: #0078d4;
+            --bg: #005a9e;
+            --taskbar: #f3f3f3;
+            --radius: 0px;
+            --text: #000000;
+            --window-bg: #ffffff;
+            --header-bg: #ffffff;
+        }
+        .distro-windows .taskbar { justify-content: flex-start; border-top: 1px solid #ccc; bottom: 0; top: auto; }
+        .distro-windows .start-menu { left: 0; bottom: 48px; top: auto; transform: translateY(125%); border-radius: 0; }
+        .distro-windows .start-menu.open { transform: translateY(0); }
+        .distro-windows span { text-shadow: none !important; color: white; }
+
+        /* --- LINUX ENTERPRISE --- */
+        .distro-linux {
+            --accent: #e95420;
+            --bg: #2c001e;
+            --taskbar: #111111;
+            --radius: 6px;
+            --text: #ffffff;
+            --window-bg: #3d3d3d;
+            --header-bg: #2d2d2d;
+        }
+        .distro-linux .taskbar { top: 0; bottom: auto; height: 32px; justify-content: space-between; }
+        .distro-linux .start-menu { left: 8px; top: 38px; bottom: auto; transform: translateY(-125%); }
+        .distro-linux .start-menu.open { transform: translateY(0); }
+        .distro-linux .dock { display: flex !important; }
+
+        /* --- AETHER OS UPGRADED --- */
+        .distro-aether-pro {
+            --accent: #8b5cf6;
+            --bg: #020617;
+            --taskbar: rgba(15, 23, 42, 0.8);
+            --radius: 16px;
+            --text: #f8fafc;
+            --window-bg: rgba(30, 41, 59, 0.7);
+            --header-bg: rgba(0, 0, 0, 0.2);
+        }
+
+        /* --- CODE DISTRO (OS MAKER) --- */
+        .distro-code {
+            --accent: #22c55e;
+            --bg: #052e16;
+            --taskbar: #064e3b;
+            --radius: 4px;
+            --text: #4ade80;
+            --window-bg: #020617;
+            --header-bg: #064e3b;
+        }
+
+        body, html { height: 100%; margin: 0; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); transition: background 0.5s ease; }
+        
+        #boot-screen {
+            position: fixed; inset: 0; background: #000; z-index: 9999;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            color: white; font-family: monospace;
+        }
+
+        .desktop { height: 100vh; width: 100vw; position: relative; overflow: hidden; background-size: cover; }
+
+        .dock {
+            position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+            width: 48px; background: rgba(0,0,0,0.6); border-radius: 10px;
+            display: none; flex-direction: column; align-items: center; padding: 10px 0; gap: 12px; z-index: 500;
+        }
+
+        .taskbar {
+            position: absolute; width: 100%; height: 48px; bottom: 0;
+            background: var(--taskbar); backdrop-filter: blur(15px);
+            display: flex; align-items: center; z-index: 1000; padding: 0 10px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+
+        .window {
+            position: absolute; background: var(--window-bg); color: var(--text);
+            border-radius: var(--radius); box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            display: flex; flex-direction: column; min-width: 500px; min-height: 400px;
+            overflow: hidden; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+        .window.minimized { display: none; }
+
+        .window-header {
+            height: 38px; background: var(--header-bg);
+            display: flex; align-items: center; justify-content: space-between;
+            cursor: default; padding: 0 12px; font-size: 13px; font-weight: 600;
+        }
+
+        .start-menu {
+            position: absolute; bottom: 56px; left: 10px; width: 400px; height: 500px;
+            background: var(--window-bg); backdrop-filter: blur(25px);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius);
+            transform: translateY(125%); transition: transform 0.3s cubic-bezier(0.1, 0.9, 0.2, 1);
+            z-index: 1100; padding: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .start-menu.open { transform: translateY(0); }
+
+        .desktop-icon {
+            width: 90px; display: flex; flex-direction: column; align-items: center;
+            padding: 10px; cursor: pointer; border-radius: 6px; margin: 10px;
+        }
+        .desktop-icon:hover { background: rgba(255,255,255,0.15); }
+        .desktop-icon i { font-size: 36px; margin-bottom: 8px; }
+        .desktop-icon span { font-size: 11px; text-align: center; font-weight: 500; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); color: white; }
+
+        .spinner {
+            width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: var(--accent); border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .taskbar-item {
+            height: 36px; min-width: 36px; display: flex; align-items: center; justify-content: center;
+            border-radius: 4px; cursor: pointer; background: rgba(255,255,255,0.05); padding: 0 10px; gap: 8px;
+        }
+        .taskbar-item:hover { background: rgba(255,255,255,0.1); }
+        .taskbar-item.active { border-bottom: 2px solid var(--accent); }
+
+        /* Code Editor Specifics */
+        .code-editor { background: #000; color: #4ade80; font-family: 'Courier New', Courier, monospace; outline: none; resize: none; width: 100%; height: 100%; padding: 10px; border: none; }
+        
+        #os-preview-modal {
+            position: fixed; inset: 0; background: black; z-index: 9000; display: none;
+        }
+    </style>
+</head>
+<body id="os-root" class="distro-stock">
+
+<div id="boot-screen">
+    <div class="spinner"></div>
+    <div id="boot-status" class="mt-4">System Core</div>
+    <div id="boot-log" class="mt-4 text-[10px] opacity-40 font-mono"></div>
+</div>
+
+<!-- Fullscreen Runtime for OS Maker -->
+<div id="os-preview-modal">
+    <div class="absolute top-4 right-4 z-[9001] bg-red-600 text-white px-2 py-1 text-[10px] cursor-pointer font-bold rounded" onclick="closeOSPreview()">EXIT RUNTIME</div>
+    <iframe id="os-preview-frame" class="w-full h-full border-none"></iframe>
+</div>
+
+<div class="desktop" id="desktop">
+    <!-- Desktop Icons -->
+    <div class="flex flex-col">
+        <div class="desktop-icon" ondblclick="openApp('settings')">
+            <i class="fa-solid fa-gear text-blue-400"></i>
+            <span>System Settings</span>
+        </div>
+        <div class="desktop-icon" ondblclick="openApp('terminal')">
+            <i class="fa-solid fa-terminal text-slate-200"></i>
+            <span>Admin Terminal</span>
+        </div>
+        <div class="desktop-icon" ondblclick="openApp('codeDistro')">
+            <i class="fa-solid fa-microchip text-green-500"></i>
+            <span>OS MAKER (CODE.DISTRO)</span>
+        </div>
+        <div class="desktop-icon" ondblclick="openApp('files')">
+            <i class="fa-solid fa-folder text-yellow-400"></i>
+            <span>File Explorer</span>
+        </div>
+    </div>
+
+    <div class="dock">
+        <div class="text-white hover:scale-110 cursor-pointer p-2" onclick="openApp('terminal')"><i class="fa-solid fa-terminal"></i></div>
+        <div class="text-white hover:scale-110 cursor-pointer p-2" onclick="openApp('settings')"><i class="fa-solid fa-gear"></i></div>
+    </div>
+
+    <div id="app-viewport"></div>
+
+    <!-- Start Menu -->
+    <div class="start-menu" id="start-menu">
+        <div class="flex items-center gap-4 mb-6 border-b border-black/10 pb-4">
+            <div class="w-12 h-12 bg-slate-500 rounded-full flex items-center justify-center text-white">
+                <i class="fa-solid fa-user"></i>
+            </div>
+            <div>
+                <div class="font-bold">Administrator</div>
+                <div class="text-xs opacity-50" id="distro-label">Aether Stock</div>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-4">
+            <div onclick="openApp('terminal')" class="p-4 hover:bg-black/5 rounded-lg border cursor-pointer">
+                <i class="fa-solid fa-terminal mb-2 text-green-500 text-2xl"></i>
+                <div class="text-xs font-bold">Terminal</div>
+            </div>
+            <div onclick="openApp('settings')" class="p-4 hover:bg-black/5 rounded-lg border cursor-pointer">
+                <i class="fa-solid fa-shield-halved mb-2 text-blue-500 text-2xl"></i>
+                <div class="text-xs font-bold">Kernel Settings</div>
+            </div>
+        </div>
+
+        <div class="mt-auto pt-4 border-t border-black/10 flex justify-between">
+            <button onclick="location.reload()" class="text-xs opacity-50 hover:opacity-100"><i class="fa-solid fa-power-off mr-2"></i>Restart</button>
+        </div>
+    </div>
+
+    <!-- Taskbar -->
+    <div class="taskbar" id="main-taskbar">
+        <div class="h-full px-4 flex items-center cursor-pointer hover:bg-white/20" onclick="toggleStart()">
+            <i class="fa-solid fa-microchip text-xl" style="color: var(--accent);"></i>
+        </div>
+        <div id="taskbar-apps" class="flex items-center px-4 gap-2 h-full"></div>
+        <div class="ml-auto flex items-center gap-4 px-4 text-xs font-medium">
+            <div class="flex items-center gap-1">
+                <i id="bat-icon" class="fa-solid fa-battery-full opacity-70"></i>
+                <span id="bat-level">--%</span>
+            </div>
+            <i class="fa-solid fa-wifi opacity-50"></i>
+            <div class="text-right">
+                <div id="clock">12:00 PM</div>
+                <div id="date" class="text-[9px] opacity-50">04/17/2026</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let zIndex = 100;
+    const activeApps = {};
+    const root = document.getElementById('os-root');
+    let currentDistro = 'stock';
+    let shiftCount = 0;
+    let shiftTimer = null;
+
+    const distros = {
+        stock: { name: "Aether OS", class: "distro-stock", boot: ["Kernel Load...", "Drivers OK.", "Aether Ready."] },
+        upgraded: { name: "Aether OS Upgraded", class: "distro-aether-pro", boot: ["Unlocking Pro Features...", "Updating Drivers to newest VERSION OF: AETHER OS UPGRADED (v.2.1)", "Complete."] },
+        windows: { name: "Windows Pro", class: "distro-windows", boot: ["Starting Windows...", "Updating Drivers to newest VERSION OF: WINDOWS PRO (v.22H2)", "Welcome"] },
+        linux: { name: "Linux Enterprise", class: "distro-linux", boot: ["GRUB...", "Updating Drivers to newest VERSION OF: LINUX ENTERPRISE (v.6.1-LTS)", "GNOME Init."] },
+        code: { name: "CODE.DISTRO", class: "distro-code", boot: ["Initializing OS Maker...", "Establishing Code Environment...", "Terminal Active."] }
+    };
+
+    function toggleStart() { document.getElementById('start-menu').classList.toggle('open'); }
+
+    // Shift x5 Detection & Control combinations
+    window.addEventListener('keydown', (e) => {
+        // Shift + Ctrl combo to return home
+        if (e.shiftKey && e.ctrlKey) {
+            performReboot('stock');
+        }
+
+        // Shift x5 detection for CODE.DISTRO runtime
+        if (e.key === 'Shift') {
+            shiftCount++;
+            clearTimeout(shiftTimer);
+            shiftTimer = setTimeout(() => { shiftCount = 0; }, 1000);
+
+            if (shiftCount >= 5 && currentDistro === 'code') {
+                shiftCount = 0;
+                runCustomOS();
+            }
+        }
+    });
+
+    async function performReboot(distroKey) {
+        currentDistro = distroKey;
+        document.getElementById('start-menu').classList.remove('open');
+        const boot = document.getElementById('boot-screen');
+        const status = document.getElementById('boot-status');
+        const log = document.getElementById('boot-log');
+        
+        boot.style.display = 'flex';
+        log.innerHTML = '';
+        const d = distros[distroKey];
+        
+        for(let line of d.boot) {
+            status.innerText = line;
+            log.innerHTML += `<div>> ${line}</div>`;
+            await new Promise(r => setTimeout(r, 600));
+        }
+
+        root.className = d.class;
+        document.getElementById('distro-label').innerText = d.name;
+        
+        const start = document.getElementById('start-menu');
+        if(distroKey === 'linux') {
+            start.style.bottom = 'auto'; start.style.top = '38px';
+        } else {
+            start.style.bottom = '56px'; start.style.top = 'auto';
+        }
+
+        await new Promise(r => setTimeout(r, 400));
+        boot.style.display = 'none';
+        
+        if(activeApps['settings']) {
+            const win = document.getElementById('win-settings');
+            win.querySelector('.app-body').innerHTML = appLibrary.settings.content();
+        }
+    }
+
+    function runCustomOS() {
+        const code = document.getElementById('code-in')?.value;
+        if (!code) return;
+        
+        const modal = document.getElementById('os-preview-modal');
+        const iframe = document.getElementById('os-preview-frame');
+        
+        modal.style.display = 'block';
+        const blob = new Blob([code], { type: 'text/html' });
+        iframe.src = URL.createObjectURL(blob);
+    }
+
+    function closeOSPreview() {
+        document.getElementById('os-preview-modal').style.display = 'none';
+        document.getElementById('os-preview-frame').src = 'about:blank';
+    }
+
+    const appLibrary = {
+        settings: {
+            title: "Kernel Configuration",
+            icon: "fa-gear",
+            content: () => `
+                <div class="p-6">
+                    <h2 class="text-lg font-bold mb-1">Distribution Switcher</h2>
+                    <div class="text-[10px] opacity-60 mb-4">Current: <span class="text-[var(--accent)] font-bold">${distros[currentDistro].name}</span></div>
+                    <div class="space-y-4">
+                        <div class="p-4 bg-black/10 rounded-lg border border-white/10">
+                            <label class="text-[10px] font-bold uppercase opacity-50 block mb-2">Activation Key</label>
+                            <input id="key-in" type="text" class="w-full p-2 border rounded mb-3 text-black" placeholder="XXXXXX">
+                            <button onclick="activateDistro()" class="w-full py-2 bg-blue-600 text-white rounded font-bold text-sm">Update Kernel</button>
+                        </div>
+                        <div class="grid grid-cols-1 gap-2 text-xs">
+                            <div class="flex justify-between p-2 border border-white/10 rounded"><span>Aether Pro</span><b>994411</b></div>
+                            <div class="flex justify-between p-2 border border-white/10 rounded"><span>Windows Pro</span><b>110022</b></div>
+                            <div class="flex justify-between p-2 border border-white/10 rounded"><span>Linux Ent.</span><b>882299</b></div>
+                            <div class="flex justify-between p-2 border border-white/10 rounded"><span>CODE.DISTRO</span><b>000000</b></div>
+                        </div>
+                    </div>
+                </div>
+            `
+        },
+        terminal: {
+            title: "System Terminal",
+            icon: "fa-terminal",
+            content: () => `
+                <div class="bg-black text-green-400 h-full p-4 font-mono text-xs flex flex-col">
+                    <div id="t-out" class="flex-grow overflow-auto">Aether Kernel v1.0.4 - CLI Active<br>Ready for input...</div>
+                    <div class="flex mt-2 border-t border-green-900/50 pt-2">
+                        <span class="mr-2">$</span>
+                        <input id="t-in" class="bg-transparent outline-none w-full text-white" autofocus>
+                    </div>
+                </div>
+            `,
+            onOpen: () => {
+                const input = document.getElementById('t-in');
+                input.onkeydown = async (e) => {
+                    if(e.key === 'Enter') {
+                        const cmd = input.value;
+                        const out = document.getElementById('t-out');
+                        out.innerHTML += `<div>$ ${cmd}</div>`;
+                        input.value = '';
+                        out.innerHTML += `<div class="text-blue-400">Running...</div>`;
+                        try {
+                            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=`, {
+                                method: 'POST',
+                                headers: {'Content-Type': 'application/json'},
+                                body: JSON.stringify({ contents: [{ parts: [{ text: cmd }] }] })
+                            });
+                            const data = await res.json();
+                            const txt = data.candidates?.[0]?.content?.parts?.[0]?.text || "Success.";
+                            out.innerHTML += `<div class="text-white mt-1">${txt}</div>`;
+                            out.scrollTop = out.scrollHeight;
+                        } catch(e) { out.innerHTML += `<div>Network error.</div>`; }
+                    }
+                }
+            }
+        },
+        codeDistro: {
+            title: "OS Maker Terminal",
+            icon: "fa-microchip",
+            content: () => `
+                <div class="flex flex-col h-full bg-black">
+                    <div class="flex items-center gap-2 p-2 bg-zinc-900 border-b border-zinc-700">
+                        <span class="text-[10px] text-green-500 font-mono font-bold">OS_MAKER_KERNEL_ACTIVE</span>
+                        <button onclick="saveCode()" class="px-3 py-1 bg-zinc-700 hover:bg-zinc-600 text-white text-[9px] font-bold rounded ml-auto">SAVE SOURCE</button>
+                    </div>
+                    <div class="flex flex-grow overflow-hidden relative">
+                        <textarea id="code-in" class="code-editor" spellcheck="false" placeholder="// Type your OS source code here...
+// PRESS SHIFT 5 TIMES TO RUN THE OS"><html>
+<body style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: white; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: sans-serif; margin: 0;">
+  <div style="background: rgba(255,255,255,0.1); padding: 40px; border-radius: 20px; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); text-align: center;">
+    <h1 style="margin: 0; font-size: 40px;">MY CUSTOM OS</h1>
+    <p style="opacity: 0.7;">This OS was built inside CODE.DISTRO</p>
+    <button onclick="alert('System Active')" style="background: #4ecca3; border: none; padding: 10px 20px; border-radius: 5px; color: #1a1a2e; font-weight: bold; cursor: pointer;">EXPLORE</button>
+  </div>
+</body>
+</html></textarea>
+                        <div class="absolute bottom-4 right-4 text-[9px] bg-green-900/50 text-green-400 px-2 py-1 pointer-events-none">GESTURE: SHIFT x5 TO EXECUTE</div>
+                    </div>
+                </div>
+            `,
+            onOpen: () => {
+                const saved = localStorage.getItem('aether_code');
+                if(saved) document.getElementById('code-in').value = saved;
+            }
+        },
+        files: {
+            title: "File Explorer",
+            icon: "fa-folder",
+            content: () => `
+                <div class="flex h-full bg-white text-black">
+                    <div class="w-32 bg-slate-50 border-r p-4 text-[10px] space-y-3 font-bold opacity-60">
+                        <div>Desktop</div><div>Documents</div><div>Downloads</div>
+                    </div>
+                    <div class="p-6 grid grid-cols-3 gap-4 auto-rows-max">
+                        <div class="flex flex-col items-center gap-1"><i class="fa-solid fa-file-pdf text-3xl text-red-500"></i><span class="text-[9px]">Manual.pdf</span></div>
+                        <div class="flex flex-col items-center gap-1"><i class="fa-solid fa-file-code text-3xl text-blue-500"></i><span class="text-[9px]">Script.js</span></div>
+                    </div>
+                </div>
+            `
+        }
+    };
+
+    function saveCode() {
+        const html = document.getElementById('code-in').value;
+        localStorage.setItem('aether_code', html);
+        // Custom notification instead of alert
+        const msg = document.createElement('div');
+        msg.className = "fixed top-10 left-1/2 -translate-x-1/2 bg-green-600 text-white px-4 py-2 rounded shadow-lg z-[9999] text-xs font-bold";
+        msg.innerText = "SOURCE SAVED LOCALLY";
+        document.body.appendChild(msg);
+        setTimeout(() => msg.remove(), 2000);
+    }
+
+    function activateDistro() {
+        const val = document.getElementById('key-in').value;
+        if(val === '994411') performReboot('upgraded');
+        else if(val === '110022') performReboot('windows');
+        else if(val === '882299') performReboot('linux');
+        else if(val === '000000') performReboot('code');
+        else performReboot('stock');
+    }
+
+    function openApp(id) {
+        if(activeApps[id]) { 
+            const win = document.getElementById(`win-${id}`);
+            if(win.classList.contains('minimized')) win.classList.remove('minimized');
+            focusApp(id); 
+            return; 
+        }
+        const app = appLibrary[id];
+        const win = document.createElement('div');
+        win.id = `win-${id}`;
+        win.className = 'window';
+        win.style.left = '100px'; win.style.top = '100px';
+        win.innerHTML = `
+            <div class="window-header" onmousedown="dragStart(event, '${id}')">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid ${app.icon} opacity-70"></i>
+                    <span>${app.title}</span>
+                </div>
+                <div class="flex h-full">
+                    <div class="px-3 hover:bg-black/10 flex items-center" onclick="minimizeApp('${id}')"><i class="fa-solid fa-minus text-[10px]"></i></div>
+                    <div class="px-3 hover:bg-red-500 hover:text-white flex items-center" onclick="closeApp('${id}')"><i class="fa-solid fa-xmark"></i></div>
+                </div>
+            </div>
+            <div class="flex-grow overflow-hidden app-body">${app.content()}</div>
+        `;
+        document.getElementById('app-viewport').appendChild(win);
+        activeApps[id] = true;
+        
+        const tbItem = document.createElement('div');
+        tbItem.id = `tb-${id}`;
+        tbItem.className = 'taskbar-item';
+        tbItem.innerHTML = `<i class="fa-solid ${app.icon}"></i><span class="text-[10px] hidden md:inline">${app.title}</span>`;
+        tbItem.onclick = () => {
+            const w = document.getElementById(`win-${id}`);
+            if(w.classList.contains('minimized')) {
+                w.classList.remove('minimized');
+                focusApp(id);
+            } else {
+                minimizeApp(id);
+            }
+        };
+        document.getElementById('taskbar-apps').appendChild(tbItem);
+
+        focusApp(id);
+        if(app.onOpen) app.onOpen();
+    }
+
+    function minimizeApp(id) {
+        document.getElementById(`win-${id}`).classList.add('minimized');
+    }
+
+    function dragStart(e, id) {
+        const win = document.getElementById(`win-${id}`);
+        focusApp(id);
+        const ox = e.clientX - win.offsetLeft;
+        const oy = e.clientY - win.offsetTop;
+        document.onmousemove = (ev) => {
+            win.style.left = (ev.clientX - ox) + 'px';
+            win.style.top = (ev.clientY - oy) + 'px';
+        }
+        document.onmouseup = () => document.onmousemove = null;
+    }
+
+    function closeApp(id) {
+        const el = document.getElementById(`win-${id}`);
+        if(el) el.remove();
+        const tb = document.getElementById(`tb-${id}`);
+        if(tb) tb.remove();
+        delete activeApps[id];
+    }
+
+    function focusApp(id) { 
+        const el = document.getElementById(`win-${id}`);
+        if(el) el.style.zIndex = ++zIndex; 
+        document.querySelectorAll('.taskbar-item').forEach(i => i.classList.remove('active'));
+        const tb = document.getElementById(`tb-${id}`);
+        if(tb) tb.classList.add('active');
+    }
+
+    async function updateBattery() {
+        try {
+            const battery = await navigator.getBattery();
+            const updateUI = () => {
+                const level = Math.round(battery.level * 100);
+                document.getElementById('bat-level').innerText = level + '%';
+                const icon = document.getElementById('bat-icon');
+                if(battery.charging) icon.className = "fa-solid fa-battery-bolt text-green-400";
+                else if(level < 20) icon.className = "fa-solid fa-battery-quarter text-red-500";
+                else icon.className = "fa-solid fa-battery-full opacity-70";
+            };
+            battery.addEventListener('levelchange', updateUI);
+            battery.addEventListener('chargingchange', updateUI);
+            updateUI();
+        } catch(e) {
+            document.getElementById('bat-level').innerText = '100%';
+        }
+    }
+
+    function updateClock() {
+        const n = new Date();
+        document.getElementById('clock').innerText = n.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        document.getElementById('date').innerText = n.toLocaleDateString();
+    }
+    setInterval(updateClock, 1000); updateClock();
+    updateBattery();
+
+</script>
+</body>
+</html>
+
+```
